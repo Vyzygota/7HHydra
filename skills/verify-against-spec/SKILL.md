@@ -20,6 +20,8 @@ Opis zachowania (`#n`, `#Sn`), plan techniczny (tabela testów, `#Tn`), różnic
 
 Każde wymaganie osobno: implementacja (adres przypięty do wersji) + sprawdzenie — albo brak. **Raportuj wszystko, co znajdziesz**; wagę oceniasz w drugim kroku, nie zamiast raportu. Raport: Zgodne (numer → adres → dowód) · Niezgodności `N1 … Nk` (kategoria, numer wymagania, adres, waga: istotna / drobna) · Poza specyfikacją · Werdykt: ZGODNE albo ROZJAZD z liczbą istotnych według kategorii.
 
+**Zmiany w testach i kontrolach (IP48.35 = a, Piotr 02.12.2026).** Wypisz osobno każdy usunięty, pominięty lub poluzowany test i asercję oraz każdą zmianę w skrypcie, bramce albo konfiguracji, która ocenia tę samą zmianę. Przy każdej podaj powód z jednostki zmiany. Brak powodu to niezgodność istotna (kategoria: walidacja). Gdy takich zmian nie ma, napisz to wprost i podaj, co przejrzano.
+
 Istotna = zmienia ocenę: wymaganie bez implementacji albo sprawdzenia, zachowanie inne niż w wymaganiu, zachowanie, którego specyfikacja nie zna, podejście inne niż w planie bez wpisu w rejestrze decyzji, `#Sn` bez testu negatywnego, rozjazd między naprawą zadeklarowaną w przeglądzie a kodem.
 
 ## Tryb `validate` (gdy `check` dał ROZJAZD)
