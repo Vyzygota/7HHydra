@@ -37,7 +37,7 @@ Kolejność: `start-projektu` → `spec-driven` → `write-product-spec` → `wr
 
 ## Jak użyć
 
-Skopiuj katalogi z `skills/` do katalogu skilli swojego agenta (np. `~/.claude/skills/` albo `.agents/skills/` w repozytorium). Każdy skill to jeden plik `SKILL.md` z nagłówkiem `name` / `description`, więc agent wczytuje go, gdy opis pasuje do zadania. Skille są napisane po polsku; modele językowe czytają je bez problemu także przy pracy po angielsku.
+Skopiuj katalogi z `skills/` do katalogu skilli swojego agenta (np. `~/.claude/skills/` albo `.agents/skills/` w repozytorium). Każdy skill ma plik `SKILL.md` z nagłówkiem `name` / `description`, więc agent wczytuje go, gdy opis pasuje do zadania; `acting-with-files` ma ponadto `templates/` (szablony planu) i `scripts/` (kontrola dowodów, harmonogram faz — kopiuj cały katalog). Skille są napisane po polsku; modele językowe czytają je bez problemu także przy pracy po angielsku.
 
 ## Projekty pokrewne
 
@@ -72,7 +72,7 @@ Source licence notices are in [`NOTICE`](NOTICE). 7HHydra is unofficial and not 
 
 ## Use
 
-Copy the folders from `skills/` into your agent's skills directory (e.g. `~/.claude/skills/` or `.agents/skills/`). Each skill is a single `SKILL.md` with `name` / `description` frontmatter.
+Copy the folders from `skills/` into your agent's skills directory (e.g. `~/.claude/skills/` or `.agents/skills/`). Each skill has a `SKILL.md` with `name` / `description` frontmatter; `acting-with-files` also ships `templates/` and `scripts/` (evidence check, phase schedule) — copy the whole folder.
 
 ## Licence
 
