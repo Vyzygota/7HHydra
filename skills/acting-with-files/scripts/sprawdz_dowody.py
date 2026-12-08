@@ -27,6 +27,8 @@ Sprawdza:
     D-2026-10-31-REWIZJA-Z-DATA; plan bez pola rewizji nie dostaje nic,
   - OSTRZEGA (UWAGA, bez zmiany kodu wyjścia), gdy faza `complete` ma w „Dowód:” „przesunięte”,
     „odroczone”, „nie wykonano” albo „poza zakresem”, a nie ma zapisu „było … → …” (IP44.70 = a).
+  - OSTRZEGA (UWAGA, bez zmiany kodu wyjścia), gdy faza `complete` ma niezaznaczoną pozycję `- [ ]` (poza blokiem
+    kodu; skreślona `- [ ] ~~…~~` się nie liczy) — 08.12.2026, t_fa6b9baf, wzór planning-with-files 3.29.4 #399.
   - OSTRZEGA (UWAGA, bez zmiany kodu wyjścia), gdy faza `complete` nie ma pola `**Koniec:**` — Gantt w CSW
     pokazuje wtedy „nie wiem, brak daty” (31.10.2026, karta t_90703f7d); datę odtwarza się ze źródła
     i zapisuje z adnotacją w nawiasie, nie zgaduje.
@@ -83,7 +85,7 @@ def wczytaj_fazy(tekst):
             m = re.match(r"### Phase\s+(\d+)\s*[:\-—]?\s*(.*)", s)
             biezaca = {"nr": int(m.group(1)) if m else len(fazy) + 1,
                        "nazwa": (m.group(2) if m else s).strip(),
-                       "status": None, "statusow": 0, "gotowe": None, "dowod": None}
+                       "status": None, "statusow": 0, "gotowe": None, "dowod": None, "niezaznaczone": []}
             fazy.append(biezaca)
             continue
         # Faza kończy się na każdym nagłówku #, ## albo ### innym niż Phase (jak check-complete.sh
@@ -101,6 +103,10 @@ def wczytaj_fazy(tekst):
             biezaca["statusow"] += 1
             if biezaca["status"] is None:
                 biezaca["status"] = m.group(1).strip()
+        # Pozycja `- [ ]` fazy (#399 autora): skreślona `- [ ] ~~…~~` to pozycja porzucona, nie otwarta.
+        m = re.match(r"[-*+]\s+\[ \]\s*(.*)$", s)
+        if m and not re.fullmatch(r"~~.*~~.*", m.group(1).strip()):
+            biezaca["niezaznaczone"].append(m.group(1).strip())
         for etykieta, klucz in (("Gotowe, gdy:", "gotowe"), ("Dowód:", "dowod")):
             w = _wartosc(s, etykieta)
             if w is not None:
@@ -180,6 +186,22 @@ def ostrzezenia_odroczenia(fazy):
                      f"część „Gotowe, gdy:” mogła nie zostać spełniona. Popraw: albo faza wraca do "
                      f"in_progress z wpisem w „Blokady”, albo w Dowodzie zapis zmiany zakresu "
                      f"„było → jest → dlaczego” i nazwa fazy, która przejęła resztę (reguła 1 SKILL.md)")
+    return wynik
+
+
+def ostrzezenia_niezaznaczone(fazy):
+    """Faza complete z niezaznaczoną pozycją `- [ ]` (8.12.2026, t_fa6b9baf; wzór: planning-with-files 3.29.4, #399
+    — u autora faza zostaje wtedy „in progress”). U nas UWAGA, kod 0: 52 z 711 faz complete w 144 planach
+    (16 planów, skan 08.12.2026) ma takie pozycje, głównie plany historyczne, więc naruszenie przewróciłoby je
+    przy następnej edycji. Pozycja skreślona `- [ ] ~~…~~` jest porzucona i się nie liczy; blok kodu też nie."""
+    wynik = []
+    for f in fazy:
+        if "complete" not in re.sub(r"~~.*?~~", "", f["status"] or "").lower() or not f.get("niezaznaczone"):
+            continue
+        n = len(f["niezaznaczone"])
+        wynik.append(f"UWAGA: Phase {f['nr']}: {f['nazwa']} jest complete, a ma {n} niezaznaczon"
+                     f"{'ą pozycję' if n == 1 else 'e pozycje'} `- [ ]` (pierwsza: „{f['niezaznaczone'][0][:80]}”) — "
+                     "zaznacz `- [x]`, skreśl porzuconą `- [ ] ~~…~~` z powodem w Dowodzie albo cofnij fazę do in_progress")
     return wynik
 
 
@@ -332,7 +354,7 @@ def main(argv):
     czeka = [l for l in sekcja(tekst, ust["sekcja_czeka"])
              if l.strip().startswith("|") and not re.match(r"^\|\s*(:?-{3,}|#)", l.strip())
              and _tresc_wiersza(_komorki(l))]
-    ostrzezenia = ostrzezenia_czeka(tekst) + ostrzezenia_odroczenia(fazy) + ostrzezenia_rewizji(plan, tekst) + ostrzezenia_dat(plan)
+    ostrzezenia = ostrzezenia_czeka(tekst) + ostrzezenia_odroczenia(fazy) + ostrzezenia_niezaznaczone(fazy) + ostrzezenia_rewizji(plan, tekst) + ostrzezenia_dat(plan)
 
     print(f"Plan: {plan}")
     print(f"Fazy: {len(fazy)}, zamknięte: {len(zamkniete)}, {ust.get('etykieta_czeka') or ust['sekcja_czeka'].lower()}: {len(czeka)}")

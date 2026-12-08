@@ -155,6 +155,46 @@ class OdroczonyZakresTest(unittest.TestCase):
         self.assertNotIn("a Dowód mówi", out)
 
 
+class NiezaznaczonePozycjeTest(unittest.TestCase):
+    """08.12.2026, t_fa6b9baf (wzór planning-with-files 3.29.4, #399): faza complete z `- [ ]` → UWAGA, kod 0."""
+
+    @staticmethod
+    def plan(status, pozycje):
+        return (f"### Phase 1: X\n**Status:** {status}\n" + GOTOWE
+                + "**Dowód:** findings.md:12, testy 7/7 OK\n" + pozycje)
+
+    def test_niezaznaczona_w_complete_to_uwaga(self):
+        kod, out = sprawdz(self.plan("complete", "- [x] pierwsza\n- [ ] druga niezrobiona\n"))
+        self.assertEqual(0, kod, out)
+        self.assertIn("niezaznaczoną pozycję", out)
+        self.assertIn("druga niezrobiona", out)
+
+    def test_wszystkie_zaznaczone_bez_uwagi(self):
+        kod, out = sprawdz(self.plan("complete", "- [x] pierwsza\n* [x] druga\n"))
+        self.assertEqual(0, kod, out)
+        self.assertNotIn("niezaznaczon", out)
+
+    def test_skreslona_porzucona_bez_uwagi(self):
+        kod, out = sprawdz(self.plan("complete", "- [x] pierwsza\n- [ ] ~~druga~~ (niepotrzebna, findings.md:3)\n"))
+        self.assertEqual(0, kod, out)
+        self.assertNotIn("niezaznaczon", out)
+
+    def test_faza_in_progress_bez_uwagi(self):
+        kod, out = sprawdz(self.plan("in_progress", "- [ ] druga\n"))
+        self.assertEqual(0, kod, out)
+        self.assertNotIn("niezaznaczon", out)
+
+    def test_blok_kodu_i_nastepna_sekcja_sie_nie_licza(self):
+        kod, out = sprawdz(self.plan("complete", "```\n- [ ] przykład\n```\n\n## Notatki\n- [ ] poza fazą\n"))
+        self.assertEqual(0, kod, out)
+        self.assertNotIn("niezaznaczon", out)
+
+    def test_liczba_mnoga_i_podsekcja_fazy(self):
+        kod, out = sprawdz(self.plan("complete", "#### Kroki\n- [ ] a\n- [ ] b\n"))
+        self.assertEqual(0, kod, out)
+        self.assertIn("2 niezaznaczone pozycje", out)
+
+
 # ---------------------------------------------------------------- stemplowanie dat (GANTT-20261029, Phase 3)
 import hashlib
 import json
