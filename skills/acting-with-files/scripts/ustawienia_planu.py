@@ -19,6 +19,7 @@ Klucze (wszystkie opcjonalne; brakujący = wartość domyślna):
   projekt_domyslny    nazwa projektu, gdy ścieżka nie pasuje do `projekt_regex`
   projekt_domyslny_prognoza   to samo dla prognozy czasu (`harmonogram_faz.py`)
   spec_glob           wzorzec glob specyfikacji projektu; `{projekt}` = nazwa projektu
+  tech_glob           wzorzec glob planów technicznych z sekcją „Mapa warstw” (gdy spec_glob nie ma bloku); None = pomijane
   katalog_planu       szablon katalogu planu projektu; `{projekt}` i `{plan}`
   spec_potoku         plik specyfikacji z blokiem `potok-v2` (zależności między planami)
   szacunki_katalog    katalog z `szacunki-czasu.json` i `szacunki-reczne.json`
@@ -52,6 +53,7 @@ DOMYSLNE = {
     "projekt_domyslny": "projekt",
     "projekt_domyslny_prognoza": "projekt",
     "spec_glob": "{projekt}/kanon/**/SPEC*.md",
+    "tech_glob": "{projekt}/.planning/*/TECH.md",
     "katalog_planu": "{projekt}/.planning/{plan}",
     "spec_potoku": None,
     "szacunki_katalog": None,

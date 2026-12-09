@@ -5,8 +5,9 @@ Orkiestrator czyta szeregowanie z mapy warstw (SPEC projektu, Dodatek A) i dzia�
 serwer MCP i konsolę zespołu. Tylko odczyt: SPEC projektu, plany (.planning, przez gantt.py), baza kart (mode=ro).
 Ścieżki i wzorce z pliku ustawień (`--ustawienia PLIK`, ustawienia_planu.py).
 
-Źródła (Dodatek A specyfikacji projektu, rev 148+):
+Źródła (Dodatek A specyfikacji projektu, rev 148+; od 09.12.2026 także sekcja „Mapa warstw” w .planning/*/TECH.md — `tech_glob`):
   <!-- mapa-warstw:poczatek --> | kolejność | rozdział | rzecz | plan | warstwy | bramka | stan | <!-- mapa-warstw:koniec -->
+  <!-- warstwy-nazwy: 0 = szkielet; 1 = dane -->  — opcjonalne nazwy warstw (pole `warstwy_nazwy` w wyniku)
   <!-- warstwy-gotowe: 0,1 -->  — ogłoszone przez właścicieli projektu (rejestr decyzji); brak albo „—” = żadna
   stan: pierwsze słowo GOTOWE / CZĘŚCIOWE / BRAK (audyt kodu ↔ SPEC); inne = „nieaudytowane”.
 Reguły (Dodatek A, zasady 1, 4, 5): kod rzeczy wolno pisać, gdy wszystkie warstwy niższe od bramki są gotowe;
@@ -29,11 +30,24 @@ STANY = ("GOTOWE", "CZĘŚCIOWE", "BRAK")
 
 
 def spec_projektu(projekt):
-    for plik in sorted(glob.glob(_UST["spec_glob"].format(projekt=projekt), recursive=True)):
-        tekst = open(plik, encoding="utf-8").read()
-        if "<!-- mapa-warstw:poczatek -->" in tekst:
-            return plik, tekst
+    """Plik z blokiem mapa-warstw: najpierw specyfikacja projektu (`spec_glob`), potem plan techniczny (`tech_glob`, IP50.13 = a,
+    09.12.2026: projekty bez SPEC z Dodatkiem A trzymają mapę warstw w TECH.md swojego planu). Pierwsze trafienie wygrywa."""
+    for wzorzec in (_UST["spec_glob"], _UST.get("tech_glob")):
+        if not wzorzec:
+            continue
+        for plik in sorted(glob.glob(wzorzec.format(projekt=projekt), recursive=True)):
+            tekst = open(plik, encoding="utf-8").read()
+            if "<!-- mapa-warstw:poczatek -->" in tekst:
+                return plik, tekst
     return None, ""
+
+
+def nazwy_warstw(tekst):
+    """Linia `<!-- warstwy-nazwy: 0 = szkielet; 1 = dane; … -->` → {0: "szkielet", 1: "dane"}; brak linii = {}."""
+    m = re.search(r"<!--\s*warstwy-nazwy:\s*(.*?)\s*-->", tekst, re.S)
+    if not m:
+        return {}
+    return {int(a): b.strip() for a, b in re.findall(r"(\d+)\s*=\s*([^;]+)", m.group(1))}
 
 
 def wiersze_tabeli(blok):
@@ -80,7 +94,11 @@ def mapa(projekt):
         rzeczy.append({"kolejnosc": int(k[0]), "rozdzial": k[1], "rzecz": k[2], "plan": plan_k, "wdrozenie": wdr,
                        "warstwy": [int(x) for x in re.findall(r"\d+", k[4])], "bramka": int(k[5]) if k[5].isdigit() else 0,
                        "stan": slowo, "stan_opis": stan})
-    return {"spec": plik, "warstwy_gotowe": gotowe, "linia_gotowosci": bool(g), "rzeczy": rzeczy}
+    wynik = {"spec": plik, "warstwy_gotowe": gotowe, "linia_gotowosci": bool(g), "rzeczy": rzeczy}
+    nazwy = nazwy_warstw(tekst)
+    if nazwy:  # tylko gdy linia jest (GalaxyTrader trzyma nazwy w generatorze schematu — jego JSON bez zmian)
+        wynik["warstwy_nazwy"] = nazwy
+    return wynik
 
 
 def priorytety(ids):
@@ -123,7 +141,7 @@ def fazy_rzeczy(rz, plan):
 def kolejnosc(projekt):
     mp = mapa(projekt)
     if mp is None:
-        return {"projekt": projekt, "blad": "brak SPEC z blokiem mapa-warstw"}
+        return {"projekt": projekt, "blad": "brak SPEC ani TECH.md z blokiem mapa-warstw"}
     gotowe = set(mp["warstwy_gotowe"])
     plany = {}
     for rz in mp["rzeczy"]:
@@ -177,7 +195,7 @@ def kolejnosc(projekt):
             "rzeczy": len(mp["rzeczy"]), "gotowe": len(gotowe_rz),
             "nieaudytowane": sum(1 for r in mp["rzeczy"] if r["stan"] == "nieaudytowane"),
             "do_kodu_teraz": teraz, "czeka_na_warstwe": czeka, "gotowe_lista": gotowe_poz, "niezgodnosci": niezgodnosci,
-            "komentarze_schematu": _komentarze_schematu(projekt)}
+            "komentarze_schematu": _komentarze_schematu(projekt), **({"warstwy_nazwy": mp["warstwy_nazwy"]} if "warstwy_nazwy" in mp else {})}
 
 
 def adnotuj_gantt(plany):
