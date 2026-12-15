@@ -61,6 +61,23 @@ def main():
         ok = "blad" in w
         print(("OK  " if ok else "BŁĄD") + " projekt bez bloku → pole blad")
         bledy += not ok
+    # 15.12.2026 (t_57bd84bc): kilka planów z mapą → wiersze wszystkich, nazwa planu przy wierszu, bramka wg gotowości JEGO mapy
+    with tempfile.TemporaryDirectory() as kat:
+        for nazwa, gotowe in (("PLAN-A", "0"), ("PLAN-B", "—")):
+            os.makedirs(kat + "/P/.planning/" + nazwa)
+            open(kat + "/P/.planning/%s/TECH.md" % nazwa, "w", encoding="utf-8").write(
+                TECH.replace("PLAN-A", nazwa).replace("warstwy-gotowe: 0", "warstwy-gotowe: " + gotowe))
+            open(kat + "/P/.planning/%s/task_plan.md" % nazwa, "w", encoding="utf-8").write("# Plan\n\n### Phase 1: K1\n- **Status:** complete\n")
+        w = uruchom(kat, "P")
+        poz = w.get("do_kodu_teraz", []) + w.get("czeka_na_warstwe", []) + w.get("gotowe_lista", [])
+        po_planie = {n: sorted(p["kolejnosc"] for p in poz if p.get("mapa") == n) for n in ("PLAN-A", "PLAN-B")}
+        czeka_b = [p for p in w.get("czeka_na_warstwe", []) if p.get("mapa") == "PLAN-B"]
+        for opis, ok in (("2 plany → 6 rzeczy", w.get("rzeczy") == 6),
+                         ("nazwa planu przy każdym wierszu", po_planie == {"PLAN-A": [1, 2, 3], "PLAN-B": [1, 2, 3]}),
+                         ("lista map w wyniku", len(w.get("mapy", [])) == 2),
+                         ("bramka wg własnej mapy: PLAN-B czeka na warstwę 0 (2 wiersze)", len(czeka_b) == 2)):
+            print(("OK  " if ok else "BŁĄD") + " " + opis)
+            bledy += not ok
     print("bledy:", bledy)
     return 1 if bledy else 0
 

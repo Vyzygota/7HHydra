@@ -29,17 +29,27 @@ KANBAN = _UST["kanban_db"]
 STANY = ("GOTOWE", "CZĘŚCIOWE", "BRAK")
 
 
-def spec_projektu(projekt):
-    """Plik z blokiem mapa-warstw: najpierw specyfikacja projektu (`spec_glob`), potem plan techniczny (`tech_glob`, IP50.13 = a,
-    09.12.2026: projekty bez SPEC z Dodatkiem A trzymają mapę warstw w TECH.md swojego planu). Pierwsze trafienie wygrywa."""
+def zrodla_map(projekt):
+    """Lista (plik, tekst) z blokiem mapa-warstw. Specyfikacja projektu (`spec_glob`) wygrywa i jest jedynym źródłem
+    (GalaxyTrader: jeden SPEC). Bez niej: WSZYSTKIE plany techniczne projektu z mapą (`tech_glob`, IP50.13 = a; łączenie
+    15.12.2026, t_57bd84bc — wcześniej pierwszy plik zasłaniał resztę). Projekt z jednym plikiem daje wynik jak dawniej."""
     for wzorzec in (_UST["spec_glob"], _UST.get("tech_glob")):
         if not wzorzec:
             continue
+        trafione = []
         for plik in sorted(glob.glob(wzorzec.format(projekt=projekt), recursive=True)):
             tekst = open(plik, encoding="utf-8").read()
             if "<!-- mapa-warstw:poczatek -->" in tekst:
-                return plik, tekst
-    return None, ""
+                trafione.append((plik, tekst))
+        if trafione:
+            return trafione[:1] if wzorzec == _UST["spec_glob"] else trafione
+    return []
+
+
+def spec_projektu(projekt):
+    """Pierwsze źródło mapy (zgodność wsteczna); pełna lista: `zrodla_map`."""
+    z = zrodla_map(projekt)
+    return z[0] if z else (None, "")
 
 
 def nazwy_warstw(tekst):
@@ -75,10 +85,7 @@ def _znacznik_wdrozenia(projekt, stan):
     return {"fazy": [int(x) for x in re.findall(r"\d+", m.group(1))], "plan": plan}
 
 
-def mapa(projekt):
-    plik, tekst = spec_projektu(projekt)
-    if not plik:
-        return None
+def _mapa_zrodla(projekt, plik, tekst):
     m = re.search(r"<!-- mapa-warstw:poczatek -->(.*?)<!-- mapa-warstw:koniec -->", tekst, re.S)
     g = re.search(r"<!--\s*warstwy-gotowe:\s*([^>]*?)\s*-->", tekst)
     gotowe = sorted({int(x) for x in re.findall(r"\d+", g.group(1))}) if g else []
@@ -93,9 +100,23 @@ def mapa(projekt):
             plan_k = wdr["plan"]
         rzeczy.append({"kolejnosc": int(k[0]), "rozdzial": k[1], "rzecz": k[2], "plan": plan_k, "wdrozenie": wdr,
                        "warstwy": [int(x) for x in re.findall(r"\d+", k[4])], "bramka": int(k[5]) if k[5].isdigit() else 0,
-                       "stan": slowo, "stan_opis": stan})
-    wynik = {"spec": plik, "warstwy_gotowe": gotowe, "linia_gotowosci": bool(g), "rzeczy": rzeczy}
-    nazwy = nazwy_warstw(tekst)
+                       "stan": slowo, "stan_opis": stan, "_gotowe": set(gotowe), "_mapa": os.path.basename(os.path.dirname(plik))})
+    return gotowe, bool(g), rzeczy, nazwy_warstw(tekst)
+
+
+def mapa(projekt):
+    zrodla = zrodla_map(projekt)
+    if not zrodla:
+        return None
+    gotowe, linia, rzeczy, nazwy = set(), False, [], {}
+    for plik, tekst in zrodla:
+        g, l, r, n = _mapa_zrodla(projekt, plik, tekst)
+        gotowe |= set(g); linia = linia or l; rzeczy += r
+        for nr, nazwa in n.items():
+            nazwy.setdefault(nr, nazwa)
+    wynik = {"spec": zrodla[0][0], "warstwy_gotowe": sorted(gotowe), "linia_gotowosci": linia, "rzeczy": rzeczy}
+    if len(zrodla) > 1:  # tylko przy łączeniu; projekt z jednym źródłem ma wynik jak dawniej
+        wynik["mapy"] = [z[0] for z in zrodla]
     if nazwy:  # tylko gdy linia jest (GalaxyTrader trzyma nazwy w generatorze schematu — jego JSON bez zmian)
         wynik["warstwy_nazwy"] = nazwy
     return wynik
@@ -142,7 +163,7 @@ def kolejnosc(projekt):
     mp = mapa(projekt)
     if mp is None:
         return {"projekt": projekt, "blad": "brak SPEC ani TECH.md z blokiem mapa-warstw"}
-    gotowe = set(mp["warstwy_gotowe"])
+    gotowe = set(mp["warstwy_gotowe"])  # tylko do wyniku; bramka każdego wiersza liczy gotowość JEGO mapy (`_gotowe`)
     plany = {}
     for rz in mp["rzeczy"]:
         if rz["plan"] and rz["plan"] not in plany:
@@ -153,7 +174,7 @@ def kolejnosc(projekt):
     teraz, czeka, niezgodnosci, gotowe_rz, gotowe_poz = [], [], [], [], []
     for rz in mp["rzeczy"]:
         plan = plany.get(rz["plan"])
-        brakujace = [w for w in range(rz["bramka"]) if w not in gotowe]
+        brakujace = [w for w in range(rz["bramka"]) if w not in rz.get("_gotowe", gotowe)]
         dozwolona = not brakujace
         nalezny = 8 - rz["bramka"]
         fz = [f for f in fazy_rzeczy(rz, plan) if f["status"] != "complete"]
@@ -165,6 +186,8 @@ def kolejnosc(projekt):
                # (Schemat: lista kart i „Kanban·N”). Pole `fazy` zostaje tylko otwarte (kolejność, niezgodności, MCP bez zmian).
                "fazy_wszystkie": [{"nr": f["nr"], "tytul": f["tytul"], "status": f["status"],
                                    "karty": [dict(id=c, **karty.get(c, {})) for c in f["karty"]]} for f in fazy_rzeczy(rz, plan)]}
+        if "mapy" in mp:
+            poz["mapa"] = rz.get("_mapa")  # nazwa planu, z którego pochodzi wiersz (tylko przy kilku mapach)
         if rz["stan"] == "GOTOWE":
             gotowe_rz.append(rz["kolejnosc"])
             gotowe_poz.append(poz)  # 11.11.2026 (t_4b5a7643): Schemat ma pokazać także rzeczy gotowe (warstwy W0–W1 nie mogą być puste)
@@ -195,7 +218,8 @@ def kolejnosc(projekt):
             "rzeczy": len(mp["rzeczy"]), "gotowe": len(gotowe_rz),
             "nieaudytowane": sum(1 for r in mp["rzeczy"] if r["stan"] == "nieaudytowane"),
             "do_kodu_teraz": teraz, "czeka_na_warstwe": czeka, "gotowe_lista": gotowe_poz, "niezgodnosci": niezgodnosci,
-            "komentarze_schematu": _komentarze_schematu(projekt), **({"warstwy_nazwy": mp["warstwy_nazwy"]} if "warstwy_nazwy" in mp else {})}
+            "komentarze_schematu": _komentarze_schematu(projekt), **({"warstwy_nazwy": mp["warstwy_nazwy"]} if "warstwy_nazwy" in mp else {}),
+            **({"mapy": mp["mapy"]} if "mapy" in mp else {})}
 
 
 def adnotuj_gantt(plany):
