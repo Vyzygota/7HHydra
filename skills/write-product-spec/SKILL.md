@@ -2,7 +2,7 @@
 name: write-product-spec
 description: Opis zachowania funkcji (PRODUCT.md) jako ponumerowane, sprawdzalne wymagania — co widzi i czego doświadcza użytkownik, bez architektury i bez planu testów. Używaj, gdy przewodnik spec-driven wskazał opis zachowania albo człowiek prosi o specyfikację produktu, PRD, opis działania.
 rodzina: hybryda specyfikacji (rdzeń ogólny)
-zrodla: warpdotdev/common-skills write-product-spec (01.11.2026); kanon write-product-spec (28.06.2026); recenzje SPEC-SKILLE-20261101; Anthropic Skill authoring best practices (template pattern: flexible)
+zrodla: "warpdotdev/common-skills write-product-spec (01.11.2026); kanon write-product-spec (28.06.2026); recenzje SPEC-SKILLE-20261101; Anthropic Skill authoring best practices (template pattern: flexible)"
 ---
 
 # write-product-spec — opis zachowania
