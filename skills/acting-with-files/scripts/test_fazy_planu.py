@@ -74,6 +74,30 @@ class TestParser(Podstawa):
         f = F.parsuj_plan(["### Phase 1: a", "**Status:** pending", "## Korekta", "**Status:** complete", "**Start:** 2026-10-29 10:00"])
         self.assertEqual((f[0]["status"], f[0]["start_stempel"]), ("pending", None))
 
+    def test_wyciagnij_karty_z_symbolami(self):
+        tekst = "t_11111111, t_22222222 [U1, U2], t_33333333 [K5b] (po t_99999999); po t_88888888, t_77777777; t_22222222 [U2; U3]"
+        self.assertEqual(
+            F.wyciagnij_karty_z_symbolami(tekst),
+            [("t_11111111", []), ("t_22222222", ["U1", "U2", "U3"]), ("t_33333333", ["K5b"])],
+        )
+        # zgodność wsteczna: wyciagnij_karty nadal zwraca czyste identyfikatory w tej samej kolejności
+        self.assertEqual(F.wyciagnij_karty(tekst), ["t_11111111", "t_22222222", "t_33333333"])
+        self.assertEqual(F.wyciagnij_karty_z_symbolami(""), [])
+        self.assertEqual(F.wyciagnij_karty_z_symbolami("—"), [])
+
+    def test_parsuj_plan_karty_symbole(self):
+        f = F.parsuj_plan(["### Phase 4: Budowa", "- **Status:** in_progress", "- **Kanban:** t_a1b2c3d4 [U1, U2], t_00112233"])
+        self.assertEqual(f[0]["karty"], ["t_a1b2c3d4", "t_00112233"])
+        self.assertEqual(f[0]["karty_symbole"], [("t_a1b2c3d4", ["U1", "U2"]), ("t_00112233", [])])
+
+    def test_numer_z_kropka(self):
+        f = F.parsuj_plan(["### Phase 3: a", "**Status:** complete", "### Phase 3.5: wstawka", "**Status:** pending", "### Phase 3.10: b", "### Phase 4: c"])
+        self.assertEqual([x["nr"] for x in f], ["3", "3.5", "3.10", "4"])
+        self.assertEqual(F.klucze_faz(f), ["3", "3.5", "3.10", "4"])
+        # sortowanie krotką liczb: 3 < 3.5 < 3.9 < 3.10 < 4 (float dałby 3.10 < 3.5)
+        self.assertEqual(sorted(["4", "3.10", "3.5", "3.9", "3"], key=F.nr_klucz), ["3", "3.5", "3.9", "3.10", "4"])
+        self.assertEqual((F.nr_norm("3"), F.nr_norm("3.5")), (3, "3.5"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=1)

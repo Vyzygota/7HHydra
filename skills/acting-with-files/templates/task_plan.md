@@ -16,6 +16,7 @@
 
 ## Fazy
 
+<!-- Numeracja: nowy plan — fazy dziesiątkami (Phase 10, 20, …); wstawka w planie już rozpoczętym — numer z kropką (Phase 3.5). Numerów nie przesuwamy. -->
 ### Phase 1: [nazwa]
 - **Status:** pending
 - **Wykonawca:** [kto]

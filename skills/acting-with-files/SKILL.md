@@ -25,6 +25,8 @@ Plik planu i osiem reguł są **twarde**: czytają je automaty i inni agenci, a 
 
 Znaczniki faz zostają w formie `### Phase N: <nazwa>` i `**Status:** pending | in_progress | complete` — liczy je nasz automat (i, jeśli jest zainstalowany, bramka planning-with-files). Pola faz: `**Wykonawca:**`, `**Gotowe, gdy:**`, `**Dowód:**` (dokładnie tak, pogrubione). Każde pole to osobny punkt listy `- **Pole:** wartość` pod nagłówkiem fazy; jedna linia `- **Status:**` na fazę, zmieniana w miejscu, nie dopisywana. Pola kontraktu i sekcje stanu (Kolejka decyzji, Blokady, Błędy) **zostają w pliku także puste** — ze znacznikiem „—”; sprawdza je automat. (W specyfikacjach przeciwnie: puste sekcje się pomija.)
 
+**Numeracja faz.** Nowy plan numeruje fazy dziesiątkami (`Phase 10`, `Phase 20`, …), żeby było miejsce na wstawki; w planie już rozpoczętym wstawkę między fazami oznacza numer z kropką (`Phase 3.5`) — numerów nie przesuwa się, bo cytują je karty i dowody. Automaty czytają numer jako ciąg liczb rozdzielonych kropką (3 < 3.5 < 3.10 < 4).
+
 ## Zanim napiszesz fazy
 
 Sprawdź założenia, które mogą zmienić układ faz — np. czy parametr, który plan chce porównać, w ogóle wpływa na wynik; czy decyzja, na której stoi plan, jest wdrożona w kodzie, a nie tylko zapisana; czy pomiar, na którym ma stanąć werdykt, jest z wersji po zmianie, która go dotyczy. Wyniki do `findings.md` z adresem; zmiana planu wynikająca z kontroli do „Decyzje” jako decyzja agenta z uzasadnieniem.

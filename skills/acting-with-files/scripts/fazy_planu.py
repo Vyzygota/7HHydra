@@ -42,6 +42,7 @@ RE_POLE = re.compile(r"^(\s*(?:[-*]\s+)?)\*\*([^*:]+?):?\*\*:?\s*(.*)$")
 RE_STATUS_TOKEN = re.compile(r"^([A-Za-z_ ]+)")
 RE_DATA_GODZ = re.compile(r"\b(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?\b")
 RE_KARTA = re.compile(r"\bt_[0-9a-f]{8}\b")
+RE_KARTA_SYM = re.compile(r"\b(t_[0-9a-f]{8})\b(?:\s*\[([^\]]+)\])?")
 RE_ZLY_NAGLOWEK = re.compile(r"^#{1,6}\s*(?:Phase|Faza)\b", re.I)
 
 
@@ -80,20 +81,53 @@ def status_znormalizowany(surowy):
     return m.group(1).strip().lower().replace(" ", "_") if m else ""
 
 
-def wyciagnij_karty(tekst):
-    """Karty fazy z pola Kanban: id poza nawiasami i poza zależnościami 'po t_...'."""
-    t = tekst
+def _oczysc_kanban(tekst):
+    """Usuwa nawiasy okrągłe i zależności 'po t_...' z pola Kanban (wspólne dla wyciagnij_karty i wyciagnij_karty_z_symbolami)."""
+    t = tekst or ""
     for _ in range(5):
         t2 = re.sub(r"\([^()]*\)", " ", t)
         if t2 == t:
             break
         t = t2
-    t = re.sub(r"\bpo\s+t_[0-9a-f]{8}(?:\s*,\s*t_[0-9a-f]{8})*", " ", t)
-    wynik = []
-    for k in RE_KARTA.findall(t):
-        if k not in wynik:
-            wynik.append(k)
-    return wynik
+    return re.sub(r"\bpo\s+t_[0-9a-f]{8}(?:\s*,\s*t_[0-9a-f]{8})*", " ", t)
+
+
+def wyciagnij_karty_z_symbolami(tekst):
+    """Karty fazy z pola Kanban z opcjonalnymi symbolami kawałków w nawiasie kwadratowym:
+    `t_a1b2c3d4` → ('t_a1b2c3d4', []), `t_a1b2c3d4 [U1, U2]` → ('t_a1b2c3d4', ['U1', 'U2']).
+    Zachowuje kolejność pierwszego wystąpienia karty; powtórzenia łączą symbole bez duplikatów."""
+    t = _oczysc_kanban(tekst)
+    kolejnosc, mapa = [], {}
+    for cid, raw in RE_KARTA_SYM.findall(t):
+        if cid not in mapa:
+            kolejnosc.append(cid)
+            mapa[cid] = []
+        if raw:
+            for sym in re.split(r"[,;/\s]+", raw.strip()):
+                s = sym.strip()
+                if s and s not in mapa[cid]:
+                    mapa[cid].append(s)
+    return [(cid, mapa[cid]) for cid in kolejnosc]
+
+
+def wyciagnij_karty(tekst):
+    """Karty fazy z pola Kanban: id poza nawiasami i poza zależnościami 'po t_...'."""
+    return [cid for cid, _ in wyciagnij_karty_z_symbolami(tekst)]
+
+
+def nr_klucz(nr):
+    """Klucz sortowania numeru fazy: 3 < 3.5 < 3.10 < 4 (krotka liczb, nie float: 3.10 jest po 3.9); numery nieliczbowe na końcu."""
+    t = str(nr or "").strip().rstrip(".")
+    if re.fullmatch(r"\d+(?:\.\d+)*", t):
+        return (0, tuple(int(x) for x in t.split(".")), "")
+    m = re.match(r"(\d+)(.*)", t)
+    return (0, (int(m.group(1)),), m.group(2)) if m else (1, (), t)
+
+
+def nr_norm(nr):
+    """Numer fazy do porównań: 4 -> 4 (int), 3.5 -> '3.5' (tekst); inne bez zmian."""
+    t = str(nr).strip()
+    return int(t) if re.fullmatch(r"\d+", t) else t
 
 
 def klucze_faz(fazy):
@@ -152,6 +186,7 @@ def parsuj_plan(linie):
             "linie_pol": linie_pol,
             "wykonawca": wyk,
             "karty": wyciagnij_karty(pola.get("kanban", "")),
+            "karty_symbole": wyciagnij_karty_z_symbolami(pola.get("kanban", "")),
             # planowane
             "start_plan": d_start_plan or (d_start if dt_start is None else None),
             "termin_plan": d_termin,

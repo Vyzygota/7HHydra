@@ -729,5 +729,13 @@ class TestKolejnoscZaparkowane(unittest.TestCase):
         self.assertNotIn("warstwy", inny)                     # projekt bez mapy nietknięty
         self.assertNotIn("warstwa", inny["data"][1])
 
+class WzmiankiFazZKropka(unittest.TestCase):
+    """21.12.2026 (t_b54e860e): „Phase 3.5” w progress.md nie może dopisać daty do Phase 3 (RE_WZMIANKA czytał 3)."""
+    def test_wzmianka_3_5_nie_trafia_do_3(self):
+        wpisy = [("2026-12-01", "zrobiono Phase 3.5 wstawkę"), ("2026-12-02", "Phase 3 gotowa"), ("2026-12-03", "Phases 3–4 razem")]
+        self.assertEqual(G.daty_z_progress(wpisy, "3"), ["2026-12-02", "2026-12-03"])
+        self.assertEqual(G.daty_z_progress(wpisy, "3.5"), ["2026-12-01", "2026-12-03"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

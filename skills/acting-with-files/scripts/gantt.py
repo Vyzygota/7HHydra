@@ -64,7 +64,7 @@ KOLOR_REZERWOWY = "#9E9E9E"  # „nikt / zrobione”: stała (nie osoba w bazie 
 
 RE_DATA = re.compile(r"\b(\d{4}-\d{2}-\d{2})\b")
 RE_PROGRESS = re.compile(r"^-\s+(\d{4}-\d{2}-\d{2})\b(.*)$")
-RE_WZMIANKA = re.compile(r"Phases?\s+(\d+)([a-z]?)(?:\s*[\u2013\u2014-]\s*(\d+))?")
+RE_WZMIANKA = re.compile(r"Phases?\s+(\d+(?:\.\d+)?)([a-z]?)(?:\s*[\u2013\u2014-]\s*(\d+(?:\.\d+)?))?")
 
 
 # ---------------------------------------------------------------- pliki
@@ -171,7 +171,7 @@ def daty_z_progress(wpisy, nr):
         for m in RE_WZMIANKA.finditer(tekst):
             a, lit, b = m.group(1), m.group(2), m.group(3)
             if b is not None and not lit:
-                traf = nr.isdigit() and int(a) <= int(nr) <= int(b)
+                traf = fazy_planu.nr_klucz(a) <= fazy_planu.nr_klucz(nr) <= fazy_planu.nr_klucz(b) and not lit
             else:
                 traf = (a + lit) == nr
             if traf:

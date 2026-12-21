@@ -74,6 +74,17 @@ class SprawdzDowodyTest(unittest.TestCase):
         self.assertEqual(0, kod, out)
         self.assertIn("Fazy: 2", out)
 
+    def test_numer_z_kropka_to_osobna_faza(self):
+        # Oczekiwane: 3 i 3.5 to dwie fazy (nie „3” z nazwą „.5: …”); blokada „(Phase 3.5)” przy complete 3.5 to naruszenie, przy 3 — nie.
+        tekst = ("### Phase 3: X\n**Status:** pending\n" + GOTOWE
+                 + "\n### Phase 3.5: Y\n**Status:** complete\n" + GOTOWE + "**Dowód:** plik /tmp/y.txt zawiera wynik 12\n"
+                 + "\n## Blokady\n- brak dostępu (Phase 3)\n")
+        kod, out = sprawdz(tekst)
+        self.assertEqual(0, kod, out)
+        self.assertIn("Fazy: 2", out)
+        kod2, out2 = sprawdz(tekst.replace("(Phase 3)", "(Phase 3.5)"))
+        self.assertEqual(1, kod2, out2)
+
     def test_zero_faz_to_naruszenie(self):
         kod, out = sprawdz("# Plan\n\n## Phases\n- [x] coś zrobione\n")
         self.assertEqual(1, kod, out)

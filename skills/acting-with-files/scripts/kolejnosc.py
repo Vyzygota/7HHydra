@@ -18,6 +18,7 @@ Użycie: kolejnosc.py <projekt> [--json] [--ustawienia PLIK]
 import glob, json, os, re, sqlite3, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fazy_planu  # noqa: E402
 import ustawienia_planu  # noqa: E402
 
 if __name__ == "__main__":
@@ -27,6 +28,9 @@ import gantt  # noqa: E402  (ten sam katalog skilla: przetworz_plan, stan faz i 
 _UST = ustawienia_planu.wczytaj()
 KANBAN = _UST["kanban_db"]
 STANY = ("GOTOWE", "CZĘŚCIOWE", "BRAK")
+_RE_SYM_ZAL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,19}$")
+_RE_ZAKRES = re.compile(r"^([A-Za-z]*)(\d+)\s*[–-]\s*([A-Za-z]*)(\d+)$")
+_PUSTE_ZAL = {"", "—", "-", "–", "brak", "brak."}
 
 
 def zrodla_map(projekt):
@@ -73,7 +77,7 @@ def _znacznik_wdrozenia(projekt, stan):
     """14.11.2026 (t_54d1be03): jawny znacznik w komórce „stan” — `Wdrożenie: Phase <nn>[, <nn>] [(SPEC-NNN)]`.
     Wiąże wiersz mapy z fazami planu (numer § w opisie rzeczy już nie wystarcza dla wierszy bez §); plan z nawiasu
     rozwiązywany po prefiksie katalogu (.planning/SPEC-NNN-*), gdy kolumna `plan` jest pusta."""
-    m = re.search(r"Wdrożenie:\s*Phase\s*(\d+(?:\s*[,+]\s*\d+)*)(?:\s*\((SPEC-\d+[^)]*)\))?", stan)
+    m = re.search(r"Wdrożenie:\s*Phase\s*(\d+(?:\.\d+)?(?:\s*[,+]\s*\d+(?:\.\d+)?)*)(?:\s*\((SPEC-\d+[^)]*)\))?", stan)
     if not m:
         return None
     plan = None
@@ -82,15 +86,84 @@ def _znacznik_wdrozenia(projekt, stan):
         trafienia = [t for t in trafienia if os.path.isdir(t)]
         if len(trafienia) == 1:
             plan = os.path.basename(trafienia[0])
-    return {"fazy": [int(x) for x in re.findall(r"\d+", m.group(1))], "plan": plan}
+    return {"fazy": [fazy_planu.nr_norm(x) for x in re.findall(r"\d+(?:\.\d+)?", m.group(1))], "plan": plan}
+
+
+def parsuj_zaleznosci_komorki(tekst, znane=None, wlasny=None):
+    """Parsuje opcjonalną 8. kolumnę `zależy od` w tabeli Mapy warstw.
+    Obsługuje dowolne symbole (np. K1, U1, 010, A1, K0R), zakresy (K4–K9, U1-U3) i dopiski w nawiasach lub prozą.
+    Zwraca (symbole: list[str], dopisek: str). Tokeny wyglądające na symbole (także nieznane) trafiają do `symbole`,
+    aby walidator mógł wykryć literówki (`nieznany_symbol_w_zaleznosci`)."""
+    t = (tekst or "").strip()
+    if t.lower() in _PUSTE_ZAL:
+        return [], ""
+    dopiski = []
+    # wydziel dopiski w nawiasach okrągłych, np. "K1, K2 (fakty od autora)"
+    def _zabierz_nawias(m):
+        s = m.group(1).strip()
+        if s:
+            dopiski.append(s)
+        return " "
+    glowny = re.sub(r"\(([^()]*)\)", _zabierz_nawias, t)
+    symbole = []
+    znane_set = set(znane) if znane else set()
+    for seg in re.split(r"[,;]+", glowny):
+        s = seg.strip().strip("*`")
+        if not s or s.lower() in _PUSTE_ZAL:
+            continue
+        mz = _RE_ZAKRES.match(s)
+        if mz and (mz.group(1) == mz.group(3) or not mz.group(3)):
+            pref, a, b = mz.group(1), int(mz.group(2)), int(mz.group(4))
+            if a <= b and (b - a) <= 50:
+                if znane_set:
+                    w_zakr = [z for z in znane if re.fullmatch(r"%s(\d+)" % re.escape(pref), z)
+                              and a <= int(z[len(pref):]) <= b]
+                    if w_zakr:
+                        symbole.extend(w_zakr)
+                        continue
+                szer = len(mz.group(2)) if mz.group(2).startswith("0") and len(mz.group(2)) > 1 else 0
+                symbole.extend(f"{pref}{i:0{szer}d}" if szer else f"{pref}{i}" for i in range(a, b + 1))
+                continue
+        if _RE_SYM_ZAL.match(s):
+            symbole.append(s)
+            continue
+        # dłuższy tekst ze spacjami: wyciągnij znane symbole jeśli są, reszta jako dopisek
+        znalezione = []
+        if znane_set:
+            for z in znane:
+                if re.search(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(z), s):
+                    znalezione.append(z)
+        if znalezione:
+            symbole.extend(znalezione)
+            reszta = s
+            for z in sorted(znalezione, key=len, reverse=True):
+                reszta = re.sub(r"(?<![A-Za-z0-9_])%s(?![A-Za-z0-9_])" % re.escape(z), "", reszta)
+            reszta = re.sub(r"\s+", " ", reszta).strip(" ,;:-–—")
+            if reszta:
+                dopiski.append(reszta)
+        else:
+            dopiski.append(s)
+    wyn = [x for x in dict.fromkeys(symbole) if x != wlasny]
+    return wyn, "; ".join(dict.fromkeys(dopiski))
+
+
+def _nazwa_mapy(plik):
+    """Stabilny identyfikator mapy z pliku: nazwa katalogu planu dla TECH.md, nazwa pliku bez rozszerzenia dla SPEC*.md."""
+    baza = os.path.basename(plik)
+    if baza.lower() == "tech.md":
+        return os.path.basename(os.path.dirname(plik))
+    return os.path.splitext(baza)[0]
 
 
 def _mapa_zrodla(projekt, plik, tekst):
     m = re.search(r"<!-- mapa-warstw:poczatek -->(.*?)<!-- mapa-warstw:koniec -->", tekst, re.S)
     g = re.search(r"<!--\s*warstwy-gotowe:\s*([^>]*?)\s*-->", tekst)
     gotowe = sorted({int(x) for x in re.findall(r"\d+", g.group(1))}) if g else []
+    wiersze = wiersze_tabeli(m.group(1) if m else "")
+    znane_sym = [k[1] for k in wiersze]
+    mapa_id = _nazwa_mapy(plik)
     rzeczy = []
-    for k in wiersze_tabeli(m.group(1) if m else ""):
+    for k in wiersze:
         stan = k[6]
         # werdykt audytu wielkimi literami na początku komórki („brak szkicu v2” sprzed audytu to NIE werdykt BRAK)
         slowo = next((s for s in STANY if re.match(r"%s\b" % s, stan)), "nieaudytowane")
@@ -98,9 +171,13 @@ def _mapa_zrodla(projekt, plik, tekst):
         wdr = _znacznik_wdrozenia(projekt, stan)
         if wdr and not plan_k:
             plan_k = wdr["plan"]
+        zal_raw = k[7] if len(k) >= 8 else ""
+        zal_sym, zal_dop = parsuj_zaleznosci_komorki(zal_raw, znane=znane_sym, wlasny=k[1])
         rzeczy.append({"kolejnosc": int(k[0]), "rozdzial": k[1], "rzecz": k[2], "plan": plan_k, "wdrozenie": wdr,
                        "warstwy": [int(x) for x in re.findall(r"\d+", k[4])], "bramka": int(k[5]) if k[5].isdigit() else 0,
-                       "stan": slowo, "stan_opis": stan, "_gotowe": set(gotowe), "_mapa": os.path.basename(os.path.dirname(plik))})
+                       "stan": slowo, "stan_opis": stan, "zalezy_od": zal_sym, "zalezy_od_dopisek": zal_dop,
+                       "zalezy_od_surowe": zal_raw.strip(), "mapa": mapa_id,
+                       "_gotowe": set(gotowe), "_mapa": mapa_id, "_plik": plik})
     return gotowe, bool(g), rzeczy, nazwy_warstw(tekst)
 
 
@@ -150,7 +227,7 @@ def fazy_rzeczy(rz, plan):
     if not plan:
         return []
     if rz.get("wdrozenie"):  # jawny znacznik „Wdrożenie: Phase” ma pierwszeństwo
-        return [f for f in plan["fazy"] if int(f["nr"]) in rz["wdrozenie"]["fazy"]]
+        return [f for f in plan["fazy"] if fazy_planu.nr_norm(f["nr"]) in rz["wdrozenie"]["fazy"]]
     numery = re.findall(r"§%s\.(\d+)" % re.escape(rz["rozdzial"]), rz["rzecz"])
     if "cały rozdział" in rz["rzecz"]:
         return plan["fazy"]
@@ -180,14 +257,17 @@ def kolejnosc(projekt):
         fz = [f for f in fazy_rzeczy(rz, plan) if f["status"] != "complete"]
         poz = {"kolejnosc": rz["kolejnosc"], "rozdzial": rz["rozdzial"], "rzecz": rz["rzecz"], "plan": rz["plan"],
                "bramka": rz["bramka"], "warstwy": rz["warstwy"], "stan": rz["stan"], "priorytet_nalezny": nalezny,
+               "mapa": rz.get("mapa") or rz.get("_mapa") or "",
                "fazy": [{"nr": f["nr"], "tytul": f["tytul"], "status": f["status"],
                          "karty": [dict(id=c, **karty.get(c, {})) for c in f["karty"]]} for f in fz],
                # 06.11.2026 („Karty tego miejsca” puste po zamknięciu faz): WSZYSTKIE fazy elementu z kartami, także zakończone — do wyświetlania
                # (Schemat: lista kart i „Kanban·N”). Pole `fazy` zostaje tylko otwarte (kolejność, niezgodności, MCP bez zmian).
                "fazy_wszystkie": [{"nr": f["nr"], "tytul": f["tytul"], "status": f["status"],
                                    "karty": [dict(id=c, **karty.get(c, {})) for c in f["karty"]]} for f in fazy_rzeczy(rz, plan)]}
-        if "mapy" in mp:
-            poz["mapa"] = rz.get("_mapa")  # nazwa planu, z którego pochodzi wiersz (tylko przy kilku mapach)
+        if rz.get("zalezy_od"):
+            poz["zalezy_od"] = list(rz["zalezy_od"])
+        if rz.get("zalezy_od_dopisek"):
+            poz["zalezy_od_dopisek"] = rz["zalezy_od_dopisek"]
         if rz["stan"] == "GOTOWE":
             gotowe_rz.append(rz["kolejnosc"])
             gotowe_poz.append(poz)  # 11.11.2026 (t_4b5a7643): Schemat ma pokazać także rzeczy gotowe (warstwy W0–W1 nie mogą być puste)

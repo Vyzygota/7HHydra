@@ -82,8 +82,8 @@ def wczytaj_fazy(tekst):
         if w_bloku:
             continue
         if s.startswith("### Phase"):
-            m = re.match(r"### Phase\s+(\d+)\s*[:\-—]?\s*(.*)", s)
-            biezaca = {"nr": int(m.group(1)) if m else len(fazy) + 1,
+            m = re.match(r"### Phase\s+(\d+(?:\.\d+)?)\s*[:\-—]?\s*(.*)", s)
+            biezaca = {"nr": (int(m.group(1)) if m.group(1).isdigit() else m.group(1)) if m else len(fazy) + 1,
                        "nazwa": (m.group(2) if m else s).strip(),
                        "status": None, "statusow": 0, "gotowe": None, "dowod": None, "niezaznaczone": []}
             fazy.append(biezaca)
@@ -339,8 +339,8 @@ def main(argv):
 
     zamkniete = {f["nr"] for f in fazy if "complete" in (f["status"] or "").lower()}
     for linia in sekcja(tekst, "Blokady") + sekcja(tekst, "Nie sprawdziłem"):
-        for nr in re.findall(r"\(Phase\s+(\d+)\)", linia):
-            if int(nr) in zamkniete:
+        for nr in re.findall(r"\(Phase\s+(\d+(?:\.\d+)?)\)", linia):
+            if (int(nr) if nr.isdigit() else nr) in zamkniete:
                 bledy.append(f"Phase {nr} jest complete, a ma wpis w „Blokady”: {linia.strip()}")
 
     if zamkniecie:

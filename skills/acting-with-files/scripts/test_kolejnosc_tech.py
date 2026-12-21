@@ -78,6 +78,49 @@ def main():
                          ("bramka wg własnej mapy: PLAN-B czeka na warstwę 0 (2 wiersze)", len(czeka_b) == 2)):
             print(("OK  " if ok else "BŁĄD") + " " + opis)
             bledy += not ok
+    # 20.12.2026 (INDEKS-RELACJI): opcjonalna 8. kolumna zależy od, dowolne symbole w rozdział, zawsze pole mapa
+    tech8 = """# Atrapa 8 kolumn
+<!-- warstwy-nazwy: 0 = rdzen; 1 = serwer; 2 = ui -->
+<!-- warstwy-gotowe: 0 -->
+<!-- mapa-warstw:poczatek -->
+| kolejność | rozdział | rzecz | plan | warstwy | bramka | stan | zależy od |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | U1 | rdzeń | PLAN-U | 0 | 0 | GOTOWE | — |
+| 2 | A1 | warstwa pośrednia | PLAN-U | 1 | 1 | BRAK | U1 |
+| 3 | 010 | ekran główny | PLAN-U | 2 | 2 | BRAK | U1, A1 (dane na żywo) |
+| 4 | K0R | domknięcie | PLAN-U | 2 | 2 | BRAK | U1–U1, X99 |
+<!-- mapa-warstw:koniec -->
+"""
+    with tempfile.TemporaryDirectory() as kat:
+        os.makedirs(kat + "/P/.planning/PLAN-U")
+        open(kat + "/P/.planning/PLAN-U/TECH.md", "w", encoding="utf-8").write(tech8)
+        open(kat + "/P/.planning/PLAN-U/task_plan.md", "w", encoding="utf-8").write("# Plan\n\n### Phase 1: U1\n- **Status:** complete\n")
+        w = uruchom(kat, "P")
+        poz = {p["rozdzial"]: p for p in w.get("do_kodu_teraz", []) + w.get("czeka_na_warstwe", []) + w.get("gotowe_lista", [])}
+        for opis, ok in (
+            ("pole mapa obecne także przy 1 mapie", all(p.get("mapa") == "PLAN-U" for p in poz.values()) and len(poz) == 4),
+            ("dowolne symbole (U1, A1, 010, K0R)", set(poz.keys()) == {"U1", "A1", "010", "K0R"}),
+            ("8. kolumna: brak dla U1", "zalezy_od" not in poz["U1"]),
+            ("8. kolumna: A1 zależy od [U1]", poz["A1"].get("zalezy_od") == ["U1"]),
+            ("8. kolumna: 010 zależy od [U1, A1] + dopisek", poz["010"].get("zalezy_od") == ["U1", "A1"] and poz["010"].get("zalezy_od_dopisek") == "dane na żywo"),
+            ("8. kolumna: K0R zachowuje nieznany symbol X99 dla walidatora", poz["K0R"].get("zalezy_od") == ["U1", "X99"]),
+        ):
+            print(("OK  " if ok else "BŁĄD") + " " + opis)
+            bledy += not ok
+    # 21.12.2026 (t_b54e860e, IP52.6 = a): numer fazy z kropką w znaczniku „Wdrożenie: Phase 3.5, 4”
+    # Oczekiwane (zapisane przed uruchomieniem): wiersz K1 dostaje fazy "3.5" i "4" (nie 3, nie 5).
+    with tempfile.TemporaryDirectory() as kat:
+        os.makedirs(kat + "/P/.planning/PLAN-A")
+        open(kat + "/P/.planning/PLAN-A/TECH.md", "w", encoding="utf-8").write(
+            TECH.replace("| 1 | K1 | szkielet aplikacji | PLAN-A | 0 | 0 | GOTOWE |", "| 1 | K1 | szkielet aplikacji | PLAN-A | 0 | 0 | BRAK · Wdrożenie: Phase 3.5, 4 |"))
+        open(kat + "/P/.planning/PLAN-A/task_plan.md", "w", encoding="utf-8").write(
+            "# Plan\n\n### Phase 3: a\n- **Status:** complete\n### Phase 3.5: b\n- **Status:** pending\n### Phase 4: c\n- **Status:** pending\n")
+        w = uruchom(kat, "P")
+        k1 = [p for p in w.get("do_kodu_teraz", []) + w.get("czeka_na_warstwe", []) if p["rozdzial"] == "K1"]
+        nry = [f["nr"] for f in k1[0].get("fazy", [])] if k1 else None
+        ok = nry == ["3.5", "4"]
+        print(("OK  " if ok else "BŁĄD") + " znacznik „Wdrożenie: Phase 3.5, 4” wiąże fazy 3.5 i 4 (jest: %r)" % (nry,))
+        bledy += not ok
     print("bledy:", bledy)
     return 1 if bledy else 0
 
