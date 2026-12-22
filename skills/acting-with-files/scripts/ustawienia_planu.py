@@ -9,6 +9,10 @@ projektów ani ścieżek instalacji. Wszystko, co zależy od zespołu, czytają 
   3. plik `ustawienia_planu.json` obok skryptów,
   4. wartości domyślne z `DOMYSLNE` (neutralne: brak ścieżek instalacji, brak osób).
 
+Wskazany plik może być wskaźnikiem `{"plik": "<inny plik JSON>"}` (ścieżka względna liczona od wskaźnika; jeden poziom) —
+tak skopiowany skill czyta `settings.json` instalacji. Gdy słownik ma sekcję `"plan": {…}`, ustawieniami planu jest ta
+sekcja (jeden plik ustawień dla kilku programów); inaczej cały słownik.
+
 Klucze (wszystkie opcjonalne; brakujący = wartość domyślna):
   sekcja_czeka        tytuł sekcji planu z pytaniami do człowieka (`## <tytuł>`), liczonej przez kontrolę dowodów
   etykieta_czeka      napis w wierszu „Fazy: …” kontroli dowodów (domyślnie sekcja_czeka małymi literami)
@@ -98,6 +102,11 @@ def sciezka_pliku():
     return PLIK_DOMYSLNY if os.path.isfile(PLIK_DOMYSLNY) else None
 
 
+def _czytaj(p):
+    with open(p, encoding="utf-8-sig") as f:
+        return json.load(f)
+
+
 def wczytaj():
     """Słownik ustawień: DOMYSLNE nadpisane plikiem. Plik wskazany, a nieczytelny = wyjątek (nie cicha zmiana)."""
     p = sciezka_pliku()
@@ -105,8 +114,11 @@ def wczytaj():
         return _pamiec[p]
     wynik = dict(DOMYSLNE)
     if p:
-        with open(p, encoding="utf-8-sig") as f:
-            dane = json.load(f)
+        dane = _czytaj(p)
+        if "plik" in dane:  # wskaźnik; brak wskazanego pliku = wyjątek
+            dane = _czytaj(os.path.join(os.path.dirname(os.path.abspath(p)), dane["plik"]))
+        if isinstance(dane.get("plan"), dict):
+            dane = dane["plan"]
         wynik.update({k: v for k, v in dane.items() if not k.startswith("_")})
     _pamiec[p] = wynik
     return wynik
