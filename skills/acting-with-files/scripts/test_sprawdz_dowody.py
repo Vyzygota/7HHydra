@@ -126,6 +126,26 @@ class SprawdzDowodyTest(unittest.TestCase):
         self.assertNotIn("OSTRZEŻENIA", out)
 
 
+class NumeryFazTest(unittest.TestCase):
+    FAZA = "### Phase %s: x\n- **Status:** %s\n- **Gotowe, gdy:** test przechodzi w całości\n- **Dowód:** %s\n\n"
+
+    def plan(self, *fazy):
+        return "# T\n\n" + "".join(self.FAZA % (nr, st, "wynik testu 12/12" if st == "complete" else "—")
+                                   for nr, st in fazy)
+
+    def test_powtorzony_numer_to_naruszenie(self):
+        r = sprawdz(self.plan(("1", "complete"), ("1", "pending")))
+        self.assertIn("numer fazy 1 powtórzony", str(r))
+
+    def test_litera_i_kropka_to_osobne_numery(self):
+        r = sprawdz(self.plan(("2", "complete"), ("2a", "pending"), ("2b", "pending"), ("2.1", "pending")))
+        self.assertNotIn("powtórzony", str(r))
+
+    def test_blokada_fazy_z_litera(self):
+        r = sprawdz(self.plan(("2a", "complete")) + "## Blokady\n- (Phase 2a) czeka\n")
+        self.assertIn("Phase 2a jest complete", str(r))
+
+
 class OdroczonyZakresTest(unittest.TestCase):
     """IP44.70 = a (Piotr 29.10.2026): faza complete z „przesunięte/odroczone/nie wykonano/poza
     zakresem” w dowodzie → UWAGA, kod 0. Zdarzenie: PRZESZCZEP-BOTCHAT-20261028 task_plan.md:45."""

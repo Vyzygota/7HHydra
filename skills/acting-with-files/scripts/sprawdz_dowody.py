@@ -15,6 +15,7 @@ ogłoszeniem pracy za skończoną.
 
 Sprawdza:
   - plan ma co najmniej jedną fazę `### Phase N:` i żadnego nagłówka Phase na innym poziomie,
+  - każdy numer fazy występuje raz (2, 2a i 2.1 to różne numery),
   - każda faza ma dokładnie jedno pole `**Status:**` (liczy się pierwsze; podsekcja go nie nadpisze),
   - faza `complete` ma konkretny „Dowód:” (nie puste, nie „—”, nie „ok/zrobione/działa”),
   - faza `in_progress` albo `complete` ma wypełnione „Gotowe, gdy:”,
@@ -82,7 +83,7 @@ def wczytaj_fazy(tekst):
         if w_bloku:
             continue
         if s.startswith("### Phase"):
-            m = re.match(r"### Phase\s+(\d+(?:\.\d+)?)\s*[:\-—]?\s*(.*)", s)
+            m = re.match(r"### Phase\s+(\d+(?:\.\d+)?[a-z]?)(?!\w)\s*[:\-—]?\s*(.*)", s)
             biezaca = {"nr": (int(m.group(1)) if m.group(1).isdigit() else m.group(1)) if m else len(fazy) + 1,
                        "nazwa": (m.group(2) if m else s).strip(),
                        "status": None, "statusow": 0, "gotowe": None, "dowod": None, "niezaznaczone": []}
@@ -327,6 +328,12 @@ def main(argv):
     if not fazy:
         bledy.append("0 faz `### Phase N:` — planu nie policzy ani ta kontrola, ani wtyczka, ani bramka")
 
+    # planning-with-files 3.35.0 (t_14f24a52): dwie fazy z jednym numerem — „(Phase N)” w Blokadach i licznik
+    # zamkniętych nie wiedzą, o którą chodzi. 2, 2a i 2.1 to różne numery.
+    numery = [str(f["nr"]) for f in fazy]
+    for nr in sorted({n for n in numery if numery.count(n) > 1}):
+        bledy.append(f"numer fazy {nr} powtórzony ({numery.count(nr)} razy) — nadaj każdej fazie własny numer")
+
     for f in fazy:
         st = (f["status"] or "").lower()
         etyk = f"Phase {f['nr']}: {f['nazwa']}"
@@ -339,7 +346,7 @@ def main(argv):
 
     zamkniete = {f["nr"] for f in fazy if "complete" in (f["status"] or "").lower()}
     for linia in sekcja(tekst, "Blokady") + sekcja(tekst, "Nie sprawdziłem"):
-        for nr in re.findall(r"\(Phase\s+(\d+(?:\.\d+)?)\)", linia):
+        for nr in re.findall(r"\(Phase\s+(\d+(?:\.\d+)?[a-z]?)\)", linia):
             if (int(nr) if nr.isdigit() else nr) in zamkniete:
                 bledy.append(f"Phase {nr} jest complete, a ma wpis w „Blokady”: {linia.strip()}")
 
