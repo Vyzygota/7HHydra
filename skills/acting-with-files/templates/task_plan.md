@@ -16,6 +16,8 @@
 
 ## Fazy
 
+<!-- Faza, która potrzebuje przyjętego opisu zachowania, ma punkt `- **Opis:** wymagany`: automatyczna kontynuacja nie zakłada jej karty, dopóki PRODUCT.md w katalogu planu nie ma linii `**Akceptacja:** <nr pytania> = <wariant>` zgodnej z odpowiedzią człowieka. -->
+
 <!-- Numeracja: nowy plan — fazy dziesiątkami (Phase 10, 20, …); wstawka w planie już rozpoczętym — numer z kropką (Phase 3.5). Numerów nie przesuwamy. -->
 ### Phase 1: [nazwa]
 - **Status:** pending

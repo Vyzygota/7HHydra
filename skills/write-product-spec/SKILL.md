@@ -16,6 +16,7 @@ Najpierw nakładka (jak w `spec-driven`).
 - **Źródła**: zachowanie wynika z kanonu i decyzji człowieka — odwołuj się do rozdziałów dokumentu projektu zamiast je powtarzać; twierdzenie o istniejącym zachowaniu sprawdzasz w kodzie, jeśli kod jest.
 - Bez planu testów i bez architektury — to plan techniczny.
 - Akceptuje człowiek, zanim powstanie plan techniczny. Niejasność w źródle → pytanie z wariantami, nie domysł.
+- **Ślad przyjęcia** w samym PRODUCT.md, osobną linią pod tytułem: `**Akceptacja:** <nr pytania> = <wariant>`. Po niej automatyczna kontynuacja poznaje, że faza planu z `**Opis:** wymagany` może ruszyć; bez linii albo przy innej odpowiedzi faza stoi jako faza z lukami.
 
 ## Domyślny układ (dostosuj)
 
