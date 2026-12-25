@@ -107,6 +107,14 @@ def _czytaj(p):
         return json.load(f)
 
 
+def _podstaw(wartosc, projekty):
+    if isinstance(wartosc, str):
+        return wartosc.replace("{projekty}", projekty)
+    if isinstance(wartosc, list):
+        return [_podstaw(w, projekty) for w in wartosc]
+    return wartosc
+
+
 def wczytaj():
     """Słownik ustawień: DOMYSLNE nadpisane plikiem. Plik wskazany, a nieczytelny = wyjątek (nie cicha zmiana)."""
     p = sciezka_pliku()
@@ -117,9 +125,12 @@ def wczytaj():
         dane = _czytaj(p)
         if "plik" in dane:  # wskaźnik; brak wskazanego pliku = wyjątek
             dane = _czytaj(os.path.join(os.path.dirname(os.path.abspath(p)), dane["plik"]))
+        projekty = dane.get("projekty")
         if isinstance(dane.get("plan"), dict):
             dane = dane["plan"]
         wynik.update({k: v for k, v in dane.items() if not k.startswith("_")})
+        if isinstance(projekty, str) and projekty:   # `{projekty}` = katalog projektów ze wspólnego pliku
+            wynik = {k: _podstaw(v, projekty) for k, v in wynik.items()}
     _pamiec[p] = wynik
     return wynik
 
