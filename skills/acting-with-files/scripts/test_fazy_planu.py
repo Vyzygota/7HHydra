@@ -85,6 +85,13 @@ class TestParser(Podstawa):
         self.assertEqual(F.wyciagnij_karty_z_symbolami(""), [])
         self.assertEqual(F.wyciagnij_karty_z_symbolami("—"), [])
 
+    def test_opis_slowny_w_nawiasie_nie_jest_lista_symboli(self):
+        tekst = "t_11111111 [zapis przełącznika w profilu, IP52.47; przed K5], t_22222222 [U1 U2], t_33333333 [K0R, S, 050#35]"
+        self.assertEqual(
+            F.wyciagnij_karty_z_symbolami(tekst),
+            [("t_11111111", []), ("t_22222222", ["U1", "U2"]), ("t_33333333", ["K0R", "S", "050#35"])],
+        )
+
     def test_parsuj_plan_karty_symbole(self):
         f = F.parsuj_plan(["### Phase 4: Budowa", "- **Status:** in_progress", "- **Kanban:** t_a1b2c3d4 [U1, U2], t_00112233"])
         self.assertEqual(f[0]["karty"], ["t_a1b2c3d4", "t_00112233"])

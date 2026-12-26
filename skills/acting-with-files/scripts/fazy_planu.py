@@ -102,11 +102,13 @@ def wyciagnij_karty_z_symbolami(tekst):
         if cid not in mapa:
             kolejnosc.append(cid)
             mapa[cid] = []
-        if raw:
-            for sym in re.split(r"[,;/\s]+", raw.strip()):
-                s = sym.strip()
-                if s and s not in mapa[cid]:
-                    mapa[cid].append(s)
+        czesci = [s for s in re.split(r"[,;/\s]+", (raw or "").strip()) if s]
+        # słowo pisane samymi małymi literami = nawias niesie opis słowny („[zapis w profilu; przed K5]”), nie listę symboli
+        if any(s.isalpha() and s.islower() for s in czesci):
+            czesci = []
+        for s in czesci:
+            if s not in mapa[cid]:
+                mapa[cid].append(s)
     return [(cid, mapa[cid]) for cid in kolejnosc]
 
 
