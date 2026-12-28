@@ -1,6 +1,6 @@
 ---
 name: write-tech-spec
-description: Plan techniczny (TECH.md) — jak zbudować funkcję albo fundament projektu: kontekst (istniejący kod albo, w nowym projekcie, decyzje i ograniczenia), proponowana budowa, tabela testów przypisana do numerów wymagań, podział na niezależne kawałki pracy. Używaj po akceptacji opisu zachowania, przy zmianie czysto technicznej i przy decyzjach fundamentu nowego projektu.
+description: 'Plan techniczny (TECH.md) — jak zbudować funkcję albo fundament projektu: kontekst (istniejący kod albo, w nowym projekcie, decyzje i ograniczenia), proponowana budowa, tabela testów przypisana do numerów wymagań, podział na niezależne kawałki pracy. Używaj po akceptacji opisu zachowania, przy zmianie czysto technicznej i przy decyzjach fundamentu nowego projektu.'
 rodzina: hybryda specyfikacji (rdzeń ogólny)
 zrodla: warpdotdev/common-skills write-tech-spec (01.11.2026); kanon write-tech-spec (28.06.2026); recenzje SPEC-SKILLE-20261101; decyzja właściciela zespołu 01.11.2026 (nowy projekt nie ma kodu); Anthropic Skill authoring best practices
 ---
