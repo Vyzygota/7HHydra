@@ -245,7 +245,12 @@ def kolejnosc(projekt):
     for rz in mp["rzeczy"]:
         if rz["plan"] and rz["plan"] not in plany:
             k = _UST["katalog_planu"].format(projekt=projekt, plan=rz["plan"])
-            plany[rz["plan"]] = gantt.przetworz_plan(k) if os.path.isdir(k) else None
+            try:
+                plany[rz["plan"]] = gantt.przetworz_plan(k) if os.path.isdir(k) else None
+            except FileNotFoundError as e:  # sam TECH.md, bez task_plan.md = wiersz bez faz (t_57de7486)
+                if os.path.basename(e.filename or "") != "task_plan.md":
+                    raise
+                plany[rz["plan"]] = None
     ids = {c for p in plany.values() if p for f in p["fazy"] for c in f["karty"]}
     karty = priorytety(sorted(ids))
     teraz, czeka, niezgodnosci, gotowe_rz, gotowe_poz = [], [], [], [], []

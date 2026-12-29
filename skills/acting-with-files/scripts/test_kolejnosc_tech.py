@@ -121,6 +121,15 @@ def main():
         ok = nry == ["3.5", "4"]
         print(("OK  " if ok else "BŁĄD") + " znacznik „Wdrożenie: Phase 3.5, 4” wiąże fazy 3.5 i 4 (jest: %r)" % (nry,))
         bledy += not ok
+    # t_57de7486: katalog planu z mapą w TECH.md, ale bez task_plan.md → wiersze widoczne, bez faz
+    with tempfile.TemporaryDirectory() as kat:
+        os.makedirs(kat + "/P/.planning/PLAN-A")
+        open(kat + "/P/.planning/PLAN-A/TECH.md", "w", encoding="utf-8").write(TECH)
+        w = uruchom(kat, "P")
+        poz = w.get("do_kodu_teraz", []) + w.get("czeka_na_warstwe", [])
+        ok = w.get("rzeczy") == 3 and len(poz) == 2 and all(p["fazy"] == [] and p.get("uwaga") == "brak planu wdrożenia" for p in poz)
+        print(("OK  " if ok else "BŁĄD") + " plan bez task_plan.md: wiersze mapy widoczne, bez faz")
+        bledy += not ok
     print("bledy:", bledy)
     return 1 if bledy else 0
 
