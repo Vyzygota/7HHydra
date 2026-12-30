@@ -22,19 +22,16 @@ Każde wymaganie osobno: implementacja (adres przypięty do wersji) + sprawdzeni
 
 **Zmiany w testach i kontrolach (IP48.35 = a, Piotr 02.12.2026).** Wypisz osobno każdy usunięty, pominięty lub poluzowany test i asercję oraz każdą zmianę w skrypcie, bramce albo konfiguracji, która ocenia tę samą zmianę. Przy każdej podaj powód z jednostki zmiany. Brak powodu to niezgodność istotna (kategoria: walidacja). Gdy takich zmian nie ma, napisz to wprost i podaj, co przejrzano.
 
-**Próby w roli człowieka (IP53.25 = a, Piotr 30.12.2026).** Gdy zmiana dotyka kont, logowania albo danych, które użytkownik uważa za swoje, wykonaj w prawdziwym programie (przeglądarka, urządzenie — nie odczytem kodu) i wypisz osobno każdą próbę z wynikiem albo z „nie dotyczy, bo…”:
+**Próby w roli człowieka (IP53.25 = a, Piotr 30.12.2026).** Gdy zmiana dotyka kont, logowania albo danych, które użytkownik uważa za swoje, wykonaj w prawdziwym programie (przeglądarka, urządzenie — nie odczytem kodu) i wypisz osobno każdą próbę z wynikiem albo z „nie dotyczy, bo…”. Każda próba łapie inny mechanizm błędu; nie powtarzaj tej samej próby na kolejnych ekranach zamiast wykonać pozostałe.
 
-1. Drugi użytkownik na tym samym urządzeniu i w tej samej przeglądarce albo profilu nie widzi danych pierwszego — także nazw, list „ostatnio otwarte” i podpowiedzi.
-2. Ten sam użytkownik na innym urządzeniu albo w innej przeglądarce widzi swoje dane.
-3. Odświeżenie strony albo ponowne uruchomienie programu w każdym stanie zablokowanym lub wylogowanym nie odsłania treści.
-4. Pisanie w tempie człowieka, z przerwami kilku sekund, nie gubi tekstu ani pola.
-5. Po zamknięciu i powrocie w nowej sesji dane są na miejscu.
-6. Każdy komunikat „zapisano” jest potwierdzony odczytem treści z miejsca docelowego.
-7. Dane przykładowe albo zmyślone są podpisane tam, gdzie użytkownik je widzi.
+1. **Rozdzielenie użytkowników.** Drugi użytkownik na tym samym urządzeniu i w tej samej przeglądarce albo profilu nie widzi danych pierwszego — także nazw, list „ostatnio otwarte” i podpowiedzi. Łapie: dane trzymane na urządzeniu bez przypisania do konta.
+2. **Miejsce danych.** Ten sam użytkownik w nowej sesji na innym urządzeniu albo w innej przeglądarce widzi swoje dane. Łapie: dane, które nie opuściły urządzenia albo nie przetrwały sesji.
+3. **Trwałość blokady.** Odświeżenie strony albo ponowne uruchomienie programu w każdym stanie zablokowanym lub wylogowanym nie odsłania treści. Łapie: zabezpieczenie, które istnieje tylko w pamięci otwartego okna.
+4. **Tempo człowieka.** Pisanie z przerwami kilku sekund nie gubi tekstu ani pola. Łapie: odświeżanie i zapis w tle, których szybki automat nie zdąży zobaczyć.
+5. **Komunikat a skutek.** Każdy komunikat „zapisano” jest potwierdzony odczytem treści z miejsca docelowego. Łapie: powiadomienie wysłane bez wykonania czynności.
+6. **Dane zmyślone.** Dane przykładowe albo wymyślone są podpisane tam, gdzie użytkownik je widzi. Łapie: wynik, który wygląda na prawdziwy, a nie ma źródła.
 
-Próba pominięta bez powodu to niezgodność istotna (kategoria: bezpieczeństwo dla 1–3, walidacja dla 4–7).
-
-Istotna = zmienia ocenę: wymaganie bez implementacji albo sprawdzenia, zachowanie inne niż w wymaganiu, zachowanie, którego specyfikacja nie zna, podejście inne niż w planie bez wpisu w rejestrze decyzji, `#Sn` bez testu negatywnego, rozjazd między naprawą zadeklarowaną w przeglądzie a kodem.
+Próba pominięta bez powodu to niezgodność istotna (kategoria: bezpieczeństwo dla 1–3, walidacja dla 4–6). Nową próbę dopisuje się tylko z nazwą mechanizmu, którego nie łapie żadna z istniejących (Piotr 30.12.2026: „każdy test musi się różnić jakościowo”).
 
 ## Tryb `validate` (gdy `check` dał ROZJAZD)
 
