@@ -12,7 +12,7 @@ Najpierw nakładka (jak w `spec-driven`).
 ## Twarde
 
 - **Wymagania ponumerowane** `#1 … #N`: każde opisuje jedno obserwowalne zachowanie i da się je sprawdzić bez czytania kodu. Numer jest stały; usunięte wymaganie zostaje przekreślone z powodem.
-- **Bezpieczeństwo** osobno, `#S1 … #Sn`, gdy funkcja dotyka danych, uprawnień, wejścia z zewnątrz: co ma być dozwolone, co odrzucone, co nie może wyciec.
+- **Bezpieczeństwo** osobno, `#S1 … #Sn`, gdy funkcja dotyka danych, uprawnień, wejścia z zewnątrz: co ma być dozwolone, co odrzucone, co nie może wyciec. Gdy funkcja przechowuje dane użytkownika, jedno `#Sn` mówi wprost, gdzie one leżą (serwer, urządzenie) i kto je odczyta z tego samego urządzenia po zmianie konta.
 - **Źródła**: zachowanie wynika z kanonu i decyzji człowieka — odwołuj się do rozdziałów dokumentu projektu zamiast je powtarzać; twierdzenie o istniejącym zachowaniu sprawdzasz w kodzie, jeśli kod jest.
 - Bez planu testów i bez architektury — to plan techniczny.
 - Akceptuje człowiek, zanim powstanie plan techniczny. Niejasność w źródle → pytanie z wariantami, nie domysł.

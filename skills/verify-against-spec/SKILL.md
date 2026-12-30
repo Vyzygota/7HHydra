@@ -22,6 +22,18 @@ Każde wymaganie osobno: implementacja (adres przypięty do wersji) + sprawdzeni
 
 **Zmiany w testach i kontrolach (IP48.35 = a, Piotr 02.12.2026).** Wypisz osobno każdy usunięty, pominięty lub poluzowany test i asercję oraz każdą zmianę w skrypcie, bramce albo konfiguracji, która ocenia tę samą zmianę. Przy każdej podaj powód z jednostki zmiany. Brak powodu to niezgodność istotna (kategoria: walidacja). Gdy takich zmian nie ma, napisz to wprost i podaj, co przejrzano.
 
+**Próby w roli człowieka (IP53.25 = a, Piotr 30.12.2026).** Gdy zmiana dotyka kont, logowania albo danych, które użytkownik uważa za swoje, wykonaj w prawdziwym programie (przeglądarka, urządzenie — nie odczytem kodu) i wypisz osobno każdą próbę z wynikiem albo z „nie dotyczy, bo…”:
+
+1. Drugi użytkownik na tym samym urządzeniu i w tej samej przeglądarce albo profilu nie widzi danych pierwszego — także nazw, list „ostatnio otwarte” i podpowiedzi.
+2. Ten sam użytkownik na innym urządzeniu albo w innej przeglądarce widzi swoje dane.
+3. Odświeżenie strony albo ponowne uruchomienie programu w każdym stanie zablokowanym lub wylogowanym nie odsłania treści.
+4. Pisanie w tempie człowieka, z przerwami kilku sekund, nie gubi tekstu ani pola.
+5. Po zamknięciu i powrocie w nowej sesji dane są na miejscu.
+6. Każdy komunikat „zapisano” jest potwierdzony odczytem treści z miejsca docelowego.
+7. Dane przykładowe albo zmyślone są podpisane tam, gdzie użytkownik je widzi.
+
+Próba pominięta bez powodu to niezgodność istotna (kategoria: bezpieczeństwo dla 1–3, walidacja dla 4–7).
+
 Istotna = zmienia ocenę: wymaganie bez implementacji albo sprawdzenia, zachowanie inne niż w wymaganiu, zachowanie, którego specyfikacja nie zna, podejście inne niż w planie bez wpisu w rejestrze decyzji, `#Sn` bez testu negatywnego, rozjazd między naprawą zadeklarowaną w przeglądzie a kodem.
 
 ## Tryb `validate` (gdy `check` dał ROZJAZD)
