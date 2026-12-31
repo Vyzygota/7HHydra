@@ -51,6 +51,7 @@ try:
     import fazy_planu  # jeden parser faz (ostrzeżenia o datach)
 except ImportError:  # stare wdrożenie bez fazy_planu.py: kontrola działa, ostrzeżeń o datach nie ma
     fazy_planu = None
+bez_komentarzy = getattr(fazy_planu, "bez_komentarzy", lambda linie: linie)
 try:
     import daty_faz  # opcjonalne stemplowanie `**Start:**`/`**Koniec:**`
 except ImportError:  # bez daty_faz.py kontrola działa, dat nie dopisuje
@@ -75,7 +76,7 @@ def _pusta(w):
 def wczytaj_fazy(tekst):
     fazy, biezaca = [], None
     w_bloku = False  # ogrodzony blok kodu (```/~~~): przykłady nie są fazami ani statusami (PR #381 autora)
-    for linia in tekst.lstrip("\ufeff").splitlines():
+    for linia in bez_komentarzy(tekst.lstrip("\ufeff").splitlines()):
         s = linia.strip()
         if s.startswith(("```", "~~~")):
             w_bloku = not w_bloku

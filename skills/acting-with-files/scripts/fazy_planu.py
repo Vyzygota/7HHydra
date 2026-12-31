@@ -142,8 +142,36 @@ def klucze_faz(fazy):
     return klucze
 
 
+def bez_komentarzy(linie):
+    """Linie z opróżnionymi tymi, które zaczynają się wewnątrz wieloliniowego komentarza HTML (numeracja bez zmian).
+
+    `<!--` w kodzie (ogrodzony blok, para grawisów) i komentarz bez `-->` to zwykły tekst: niedomknięty znacznik
+    nie może schować reszty planu."""
+    wynik, w_bloku, w_kom = [], False, False
+    for i, l in enumerate(linie):
+        if w_kom:
+            wynik.append("")
+            koniec = l.find("-->")
+            if koniec < 0:
+                continue
+            w_kom, reszta = False, l[koniec + 3:]
+        else:
+            wynik.append(l)
+            if l.lstrip().startswith(("```", "~~~")):
+                w_bloku = not w_bloku
+                continue
+            reszta = l
+        if w_bloku:
+            continue
+        reszta = re.sub(r"(`+)(?:(?!\1).)+\1|<!--.*?-->", " ", reszta)
+        if "<!--" in reszta and any("-->" in x for x in linie[i + 1:]):
+            w_kom = True
+    return wynik
+
+
 def parsuj_plan(linie):
     """Lista faz w kolejności pliku. Liczba = liczba linii zaczynających się od '### Phase'."""
+    linie = bez_komentarzy(linie)
     poczatki, w_bloku = [], False  # nagłówki w ogrodzonych blokach kodu to przykłady (PR #381 autora)
     for i, l in enumerate(linie):
         if l.lstrip().startswith(("```", "~~~")):

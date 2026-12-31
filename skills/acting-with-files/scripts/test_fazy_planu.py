@@ -106,5 +106,20 @@ class TestParser(Podstawa):
         self.assertEqual((F.nr_norm("3"), F.nr_norm("3.5")), (3, "3.5"))
 
 
+class KomentarzHtmlTest(unittest.TestCase):
+    def status(self, *srodek):
+        return F.parsuj_plan(["### Phase 1: A", *srodek, "**Status:** pending"])[0]["status"]
+
+    def test_status_i_faza_w_komentarzu_sie_nie_licza(self):
+        self.assertEqual(self.status("<!--", "**Status:** complete", "-->"), "pending")
+        self.assertEqual(self.status("tekst ` samotny", "<!-- ", "**Status:** complete", "-->"), "pending")
+        self.assertEqual(len(F.parsuj_plan(["<!--", "### Phase 9: przykład", "-->", "### Phase 1: A"])), 1)
+
+    def test_znacznik_w_kodzie_i_niedomkniety_nie_chowa_planu(self):
+        for przed in (["opis `<!--` w grawisach"], ["<!-- niedomknięty"], ["```", "<!--", "```"]):
+            fazy = F.parsuj_plan(przed + ["### Phase 1: A", "**Status:** complete", "-->" if "`<" in przed[0] else ""])
+            self.assertEqual([f["status"] for f in fazy], ["complete"], przed)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=1)

@@ -493,5 +493,12 @@ class ZnacznikSprzedMetodyTest(unittest.TestCase):
             self.assertEqual(sorted(x.name for x in Path(tmp).iterdir()), ["task_plan.md"])
 
 
+class KomentarzHtmlTest(unittest.TestCase):
+    def test_status_z_komentarza_nie_wygrywa(self):
+        t = "# P\n\n### Phase 1: A\n<!--\n**Status:** complete\n-->\n**Status:** pending\n"
+        import sprawdz_dowody as S
+        self.assertEqual([f["status"] for f in S.wczytaj_fazy(t)], ["pending"])
+
+
 if __name__ == "__main__":
     unittest.main()
