@@ -16,7 +16,7 @@ import shutil
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))  # także pod `python -I`
-from fazy_planu import klucze_faz, parsuj_plan, teraz  # noqa: E402
+from fazy_planu import bez_komentarzy, klucze_faz, parsuj_plan, teraz  # noqa: E402
 
 FORMAT_STEMPLA = "%Y-%m-%d %H:%M"
 PLIK_STANU = ".stan.json"
@@ -92,6 +92,8 @@ def stempluj_plan(sciezka_planu, kiedy=None, zapisuj=True):
         return komunikaty
 
     stempel = kiedy.strftime(FORMAT_STEMPLA)
+    # linia opróżniona = zaczyna się wewnątrz komentarza HTML (puste linie udaje spacja, żeby dało się je odróżnić)
+    poza_kom = bez_komentarzy([l or " " for l in linie])
     wstawki = []  # (indeks_linii_po_ktorej_wstawic, tekst_linii) — wstawiamy od końca
     for k, f in zip(klucze, fazy):
         przed = stan.get(k, "pending")  # faza dodana po ostatnim stanie liczy się jako pending
@@ -101,6 +103,8 @@ def stempluj_plan(sciezka_planu, kiedy=None, zapisuj=True):
         po = f["linia_status"]  # 1-based → wstawiamy po tej linii (indeks listy = po)
         if teraz_st == "complete" and f["linie_pol"].get("start"):
             po = max(po, f["linie_pol"]["start"])  # Koniec pod Startem, gdy Start już jest
+        while po < len(linie) and poza_kom[po] == "":  # komentarz otwarty w linii statusu: stempel za jego końcem
+            po += 1
         pref = f["prefiks_status"]
         nowe = []
         if teraz_st == "in_progress":

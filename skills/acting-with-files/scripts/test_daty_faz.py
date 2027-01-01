@@ -57,6 +57,18 @@ class TestStempluj(Podstawa):
         D.stempluj_plan(self.plan, datetime(2026, 10, 30, 9, 1))
         self.assertIn("**Status:** complete\n**Start:** 2026-10-29 14:07\n**Koniec:** 2026-10-30 09:01\n", self.czytaj())
 
+    def test_stempel_za_wieloliniowym_komentarzem_po_statusie(self):
+        for eol in ("\n", "\r\n"):
+            kom = " <!-- uwaga\n\nciag dalszy -->"
+            plan = PLAN.replace("\n", eol)
+            self.zapisz(plan)
+            D.stempluj_plan(self.plan, T0)
+            nowy = PLAN.replace("**Status:** pending", "**Status:** in_progress" + kom).replace("\n", eol)
+            self.zapisz(nowy)
+            D.stempluj_plan(self.plan, T0)
+            self.assertIn("ciag dalszy -->\n**Start:** 2026-10-29 14:07\n".replace("\n", eol), self.czytaj())
+            os.remove(os.path.join(self.kat, ".stan.json"))
+
     def test_idempotencja_wielokrotna(self):
         self.zapisz(PLAN)
         D.stempluj_plan(self.plan, T0)
