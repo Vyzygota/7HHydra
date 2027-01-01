@@ -69,6 +69,17 @@ class TestStempluj(Podstawa):
             self.assertIn("ciag dalszy -->\n**Start:** 2026-10-29 14:07\n".replace("\n", eol), self.czytaj())
             os.remove(os.path.join(self.kat, ".stan.json"))
 
+    def test_mieszane_i_brak_ostatniego_konca_linii(self):
+        for przed, po in (("**Status:** %s\n**G:** x\r\n", "**Status:** in_progress\n**Start:** 2026-10-29 14:07\n**G:** x\r\n"),
+                          ("**Status:** %s", "**Status:** in_progress\r\n**Start:** 2026-10-29 14:07")):
+            glowa = "# P\r\n\r\n### Phase 1: a\r\n"
+            self.zapisz(glowa + przed.replace("%s", "pending"))
+            D.stempluj_plan(self.plan, T0)
+            self.zapisz(glowa + przed.replace("%s", "in_progress"))
+            D.stempluj_plan(self.plan, T0)
+            self.assertEqual(self.czytaj(), glowa + po)
+            os.remove(os.path.join(self.kat, ".stan.json"))
+
     def test_idempotencja_wielokrotna(self):
         self.zapisz(PLAN)
         D.stempluj_plan(self.plan, T0)

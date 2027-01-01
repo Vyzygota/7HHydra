@@ -75,7 +75,8 @@ def stempluj_plan(sciezka_planu, kiedy=None, zapisuj=True):
     bom = tekst.startswith("\ufeff")
     tekst = tekst.lstrip("\ufeff")
     eol = "\r\n" if "\r\n" in tekst else "\n"
-    linie = [l.rstrip("\r") for l in tekst.split("\n")]
+    wiersze = tekst.split("\n")  # z końcówkami \r, żeby każda linia zachowała swój koniec
+    linie = [l.rstrip("\r") for l in wiersze]
     fazy = parsuj_plan(linie)
     klucze = klucze_faz(fazy)
     stan, ostrz = wczytaj_stan(katalog)
@@ -125,8 +126,15 @@ def stempluj_plan(sciezka_planu, kiedy=None, zapisuj=True):
         for po, nowe in sorted(wstawki, key=lambda w: -w[0]):
             # Start ma stać przed Koniec, więc wstawiamy po linii Status w kolejności listy.
             linie[po:po] = nowe
+            if po == len(wiersze):  # wstawka za ostatnią linią bez znaku końca
+                cr = "\r" if eol == "\r\n" else ""
+                wiersze[po - 1] += cr
+                wiersze[po:po] = [n + cr for n in nowe[:-1]] + nowe[-1:]
+            else:
+                cr = "\r" if wiersze[po - 1].endswith("\r") else ""
+                wiersze[po:po] = [n + cr for n in nowe]
         try:
-            zapisz_atomowo(sciezka_planu, ("\ufeff" if bom else "").encode("utf-8") + eol.join(linie).encode("utf-8"))
+            zapisz_atomowo(sciezka_planu, ("\ufeff" if bom else "").encode("utf-8") + "\n".join(wiersze).encode("utf-8"))
         except OSError as e:
             komunikaty.append("UWAGA: nie zapisano planu: %s — stempli nie ma, stan niezmieniony" % e)
             return komunikaty
